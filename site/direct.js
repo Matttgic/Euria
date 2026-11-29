@@ -32,7 +32,7 @@ function jambe(j, role, mise) {
     ? `<a href="${esc(j.lien)}" target="_blank" rel="noopener" title="Ouvrir le match chez ${nom}">${nom}</a>` : nom;
   return `<tr><td class="qui"><span class="book">${book}${role ? ` <em>${role}</em>` : ''}</span>`
     + `<span class="pari">${esc(j.pari)}</span></td>`
-    + `<td class="cote">${nb(j.cote)}${j.cote_juste ? `<small>${j.estimee ? 'estimée' : 'juste'} ${nb(j.cote_juste)}</small>` : ''}</td>`
+    + `<td class="cote">${nb(j.cote)}${j.cote_juste ? `<small>${j.estimee ? 'estimée' : j.reference ? `juste ${esc(j.reference)}` : 'juste'} ${nb(j.cote_juste)}</small>` : ''}</td>`
     + `<td class="mise">${euros(mise)}</td></tr>`;
 }
 
@@ -52,6 +52,7 @@ const chiffre = (titre, x, precision) =>
 /** Ce qui doit arriver pour que les deux paris gagnent. */
 function zone(m) {
   const u = m.unite ? '\u00a0' + m.unite : '', plage = (a, b) => a === b ? `${a}` : `${a} à ${b}`;
+  if (m.joueur) return `${m.joueur} fait ${plage(m.de, m.a)}${u}`;
   if (!m.ecart) return `le total fait ${plage(m.de, m.a)}${u}`;
   if (m.de >= 1) return `${m.domicile} gagne de ${plage(m.de, m.a)}${u} d’écart`;
   if (m.a <= -1) return `${m.exterieur} gagne de ${plage(-m.a, -m.de)}${u} d’écart`;
@@ -98,7 +99,7 @@ function milieux() {
     const parts = [m.p_dessous, m.p_milieu, m.p_dessus];
     return `<article class="op">${entete(m, i)}${chiffre('Espérance', r.esperance, `${pct(r.esperance / r.total)} de la mise`)}
 <p class="op-zone">Les deux paris gagnent si ${esc(zone(m))}.</p>
-${m.estime || r.reduit ? `<p class="op-note">${m.estime ? 'Chance estimée par un modèle : Pinnacle n’a qu’une des deux lignes. ' : ''}${r.reduit ? `Mises réduites à ${euros(r.total)} au total pour ne pas perdre plus de ${euros(perteMax)} hors du milieu.` : ''}</p>` : ''}
+${m.estime || m.autre_reference || r.reduit ? `<p class="op-note">${m.estime ? 'Chance estimée par un modèle : Pinnacle n’a qu’une des deux lignes. ' : ''}${!m.estime && m.autre_reference ? `Une des deux chances vient de ${esc(m.autre_reference)} : Pinnacle n’a qu’une des deux lignes. ` : ''}${r.reduit ? `Mises réduites à ${euros(r.total)} au total pour ne pas perdre plus de ${euros(perteMax)} hors du milieu.` : ''}</p>` : ''}
 ${paris(jambe(a, '', r.mises[0]) + jambe(b, '', r.mises[1]))}
 <div class="issues">${barre(parts, `Milieu : ${pct(m.p_milieu)} de chances, ${signe(r.dedans)}. `
       + `Sinon : ${pct(1 - m.p_milieu)}, au pire ${signe(hors)}.`)}
