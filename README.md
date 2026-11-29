@@ -9,7 +9,7 @@ françaises (toutes les 5 à 10 minutes, `cotes/euria.py` du dépôt cotes-value
 
 - **Milieux en value** : « Plus de » une ligne chez un bookmaker et « Moins de » une ligne plus haute chez un autre (ou
   deux handicaps). Seuls ceux dont l'espérance est positive d'après les cotes justes de Pinnacle aux deux lignes sont
-  listés (chance estimée par un modèle, et signalée, quand Pinnacle n'a qu'une des deux lignes), avec les mises pour la somme saisie (réduites si la perte hors du milieu dépasserait la « perte max » saisie), le résultat dans et hors du milieu, la chance du milieu. Alerte Pushover :
+  listés. Quand Pinnacle n'a qu'une des deux lignes, seulement pour les buts : chance estimée (et signalée) par la loi de Poisson, la seule vérifiée sur les milieux réglés ; la loi normale (basket, NFL…) surestimait la chance de 35 % (audit du 29/11, `docs/milieux-euria.md` de cotes-value), avec les mises pour la somme saisie (réduites si la perte hors du milieu dépasserait la « perte max » saisie), le résultat dans et hors du milieu, la chance du milieu. Alerte Pushover :
   case « Milieux en value » dans Cote Value › Notifications.
 - **Convertir un freebet maintenant** : pour le bookmaker choisi, les paris qui transforment un freebet ou un « pari
   remboursé si perdant » en gain garanti avec les cotes du moment, couverts aux meilleures cotes des autres.
@@ -17,12 +17,12 @@ françaises (toutes les 5 à 10 minutes, `cotes/euria.py` du dépôt cotes-value
 ## Stats
 
 Onglet **Stats** : tous les milieux réglés (`euria-stats.json`, publié par Cote Value à côté d'`euria.json`, lu à
-l'ouverture de l'onglet). Filtres (période, sport, type de pari, période du match, bookmaker, ligue, référence, chance
-estimée ou non, largeur du milieu, espérance, chance, avance sur le match) et bilan par sport, type de pari, largeur,
+l'ouverture de l'onglet). Filtres (période, sport, type de pari, période du match, bookmaker, ligue, référence, origine
+de la chance : deux lignes, Poisson ou loi normale, largeur du milieu, espérance, chance, avance sur le match) et bilan par sport, type de pari, largeur,
 espérance, chance, origine de la chance, bookmakers, période, avance, durée d'affichage, référence et ligue : résultat,
 rendement, rendement attendu, milieux tombés contre attendus, écart à l'espérance en écarts-types. Un clic sur un groupe
 filtre dessus. Filtre « Milieux » : en value (par défaut), presque en value (−2 à 0 € pour 100 €, suivis dans tous les sports pour choisir plus tard les critères) ou tous. Les milieux d'un même match se règlent sur le même score : la page compte les matchs différents, donne
-un tableau par match et l'option « Un milieu par match » (le meilleur de chaque match) pour un écart fiable. `?stats=<adresse>` remplace la source (essais).
+un tableau par match et l'option « Un milieu par match » (le meilleur de chaque match, cochée par défaut) pour un écart fiable. `?stats=<adresse>` remplace la source (essais).
 
 Les surebets, les cotes boostées et les boosts couverts sont dans Cote Value (onglet Boosts) ; la page en donne le
 nombre du moment.

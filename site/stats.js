@@ -27,12 +27,20 @@ export function unParMatch(lignes) {
   return lignes.filter(x => garde.get(cleMatch(x)) === x);
 }
 
+/**
+ * Modèle de la chance du milieu : 'pinnacle' (deux lignes de la référence), 'poisson' (totaux de buts), 'normale' (loi
+ * normale, pas encore vérifiée : jamais en value depuis le 29/11/2026). Anciens fichiers sans colonne `modele` : déduit.
+ */
+export const modele = x => x.modele || (!x.estime ? 'pinnacle'
+  : ['football', 'hockey'].includes(x.sport) && /^TOTAL/.test(x.marche || '') ? 'poisson' : 'normale');
+const NOMS_MODELE = {pinnacle: 'Deux lignes de référence', poisson: 'Estimée : Poisson (buts)', normale: 'Estimée : loi normale'};
+
 const dans = (x, min, max) => (!Number.isFinite(min) || (Number.isFinite(x) && x >= min))
   && (!Number.isFinite(max) || (Number.isFinite(x) && x <= max));
 
 /**
  * Filtre : `jours` (match dans les N derniers jours avant `maintenant`), `sport`, `marche`, `periode`, `bookmaker`
- * (un des deux paris chez lui), `chance` ('pinnacle' : deux lignes de la référence, 'estimee' : modèle), bornes
+ * (un des deux paris chez lui), `chance` (modèle : 'pinnacle', 'poisson', 'normale' ; 'estimee' : les deux derniers), bornes
  * `largeurMin/Max` (résultats dans le milieu), `esperanceMin/Max` (€ pour 100 €), `pMin/pMax` (chance du milieu, 0 à 1),
  * `avanceMin/Max` (heures entre le repérage et le match), `value` ('value' : en value au repérage, 'hors' : presque en
  * value, de −2 à 0 € pour 100 €, suivis pour choisir les critères ; les lignes sans `en_value` sont en value),
@@ -43,8 +51,7 @@ export function filtrer(lignes, f = {}, maintenant = Date.now()) {
     if (Number.isFinite(f.jours) && !(maintenant - Date.parse(x.debut) <= f.jours * JOUR_MS)) return false;
     for (const k of ['sport', 'marche', 'periode', 'ligue', 'reference']) if (f[k] && x[k] !== f[k]) return false;
     if (f.bookmaker && !(x.bookmakers || []).includes(f.bookmaker)) return false;
-    if (f.chance === 'pinnacle' && x.estime) return false;
-    if (f.chance === 'estimee' && !x.estime) return false;
+    if (f.chance && (f.chance === 'estimee' ? modele(x) === 'pinnacle' : modele(x) !== f.chance)) return false;
     if (f.value === 'value' && x.en_value === false) return false;
     if (f.value === 'hors' && x.en_value !== false) return false;
     return dans(x.largeur, f.largeurMin, f.largeurMax) && dans(x.esperance, f.esperanceMin, f.esperanceMax)
@@ -114,8 +121,7 @@ export const DECOUPAGES = [
       [0.4, Infinity, '40 % et plus'])},
   {id: 'value', titre: 'En value ou presque', cle: x => x.en_value === false ? 'hors' : 'value', filtre: 'value',
     nom: v => v === 'hors' ? 'Presque en value (−2 à 0 €)' : 'En value'},
-  {id: 'estime', titre: 'Par origine de la chance', cle: x => x.estime ? 'estimee' : 'pinnacle', filtre: 'chance',
-    nom: v => v === 'estimee' ? 'Estimée (une ligne de référence)' : 'Deux lignes de référence'},
+  {id: 'estime', titre: 'Par origine de la chance', cle: modele, filtre: 'chance', nom: v => NOMS_MODELE[v] || v},
   {id: 'bookmakers', titre: 'Par bookmakers', sous: 'les deux paris', cle: x => (x.bookmakers || []).join(' + ') || null,
     filtre: 'bookmaker', filtrable: v => !v.includes(' + ')},
   {id: 'periode', titre: 'Par période du match', cle: x => x.periode, nom: nomPeriode, filtre: 'periode'},
