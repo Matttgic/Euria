@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lignesStats, filtrer, agreger, decouper, valeurs, critereGroupe, unParMatch, cleMatch, modele, DECOUPAGES} from '../site/stats.js';
+import {lignesStats, filtrer, agreger, decouper, valeurs, critereGroupe, unParMatch, cleMatch, modele, nomMarche, DECOUPAGES} from '../site/stats.js';
 
 const COLS = ['debut', 'match', 'sport', 'ligue', 'marche', 'periode', 'largeur', 'reference', 'bookmakers', 'cotes', 'esperance',
   'p_milieu', 'estime', 'milieu_100', 'hors_100', 'avance_h', 'duree_min', 'esperance_derniere', 'resultat_100', 'tombe'];
@@ -128,6 +128,9 @@ test('modèle de la chance : colonne modele, sinon déduit d’estime (Poisson p
   assert.equal(modele({estime: false}), 'pinnacle');
   assert.equal(modele({estime: true, sport: 'football', marche: 'TOTAL_DOM'}), 'poisson');
   assert.equal(modele({estime: true, sport: 'basket', marche: 'TOTAL'}), 'normale');
+  assert.equal(nomMarche('JOUEUR:Rebounds'), 'Joueur : rebonds');
+  assert.equal(nomMarche('JOUEUR:Blocks'), 'Joueur : Blocks');
+  assert.equal(nomMarche('TOTAL'), 'Total');
   const L = lignesStats({colonnes: [...COLS, 'modele'], lignes: [l({...{debut: '2026-11-22T20:00:00Z', sport: 'football', marche: 'TOTAL',
     esperance: 1, estime: true, resultat_100: 5}}).concat('poisson')]});
   assert.deepEqual(decouper(L, DECOUPAGES.find(x => x.id === 'estime')).map(g => g.nom), ['Estimée : Poisson (buts)']);

@@ -29,11 +29,13 @@ export function unParMatch(lignes) {
 
 /**
  * Modèle de la chance du milieu : 'pinnacle' (deux lignes de la référence), 'poisson' (totaux de buts), 'normale' (loi
- * normale, pas encore vérifiée : jamais en value depuis le 29/11/2026). Anciens fichiers sans colonne `modele` : déduit.
+ * normale, pas encore vérifiée : jamais en value depuis le 29/11/2026), 'autre_reference' (ligne d'une bourse d'accord avec
+ * la référence), 'poisson_joueur' (paris joueurs, pas encore vérifié). Anciens fichiers sans colonne `modele` : déduit.
  */
 export const modele = x => x.modele || (!x.estime ? 'pinnacle'
   : ['football', 'hockey'].includes(x.sport) && /^TOTAL/.test(x.marche || '') ? 'poisson' : 'normale');
-const NOMS_MODELE = {pinnacle: 'Deux lignes de référence', poisson: 'Estimée : Poisson (buts)', normale: 'Estimée : loi normale'};
+const NOMS_MODELE = {pinnacle: 'Deux lignes de référence', autre_reference: 'Une ligne d’une autre référence (bourse)',
+  poisson: 'Estimée : Poisson (buts)', poisson_joueur: 'Estimée : Poisson (joueur)', normale: 'Estimée : loi normale'};
 
 const dans = (x, min, max) => (!Number.isFinite(min) || (Number.isFinite(x) && x >= min))
   && (!Number.isFinite(max) || (Number.isFinite(x) && x <= max));
@@ -97,7 +99,10 @@ const SPORTS = {football: 'Football', basket: 'Basket', tennis: 'Tennis', hockey
   rugby: 'Rugby', volley: 'Volley', football_americain: 'Football américain', baseball: 'Baseball'};
 const libre = s => s ? String(s)[0].toUpperCase() + String(s).slice(1).toLowerCase().replace(/_/g, ' ') : '';
 export const nomSport = s => SPORTS[s] || libre(s);
-export const nomMarche = m => MARCHES[m] || libre(m);
+const STATS_JOUEUR = {Points: 'points', Rebounds: 'rebonds', Assists: 'passes', ThreePoints: 'paniers à 3 points',
+  PointsReboundsAssists: 'points + rebonds + passes', Goals: 'buts', ShotsOnGoal: 'tirs cadrés'};
+export const nomMarche = m => MARCHES[m]
+  || (/^JOUEUR:/.test(m || '') ? `Joueur : ${STATS_JOUEUR[m.slice(7)] || libre(m.slice(7))}` : libre(m));
 const quand = iso => isNaN(Date.parse(iso)) ? '' : new Date(iso).toLocaleString('fr-FR', {day: '2-digit', month: '2-digit',
   hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'});
 export const nomPeriode = p => p === 'MATCH' ? 'Match entier' : libre(p);
