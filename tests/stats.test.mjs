@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lignesStats, filtrer, agreger, decouper, valeurs, critereGroupe, unParMatch, cleMatch, DECOUPAGES} from '../site/stats.js';
+import {lignesStats, filtrer, agreger, decouper, valeurs, critereGroupe, unParMatch, cleMatch, modele, DECOUPAGES} from '../site/stats.js';
 
 const COLS = ['debut', 'match', 'sport', 'ligue', 'marche', 'periode', 'largeur', 'reference', 'bookmakers', 'cotes', 'esperance',
   'p_milieu', 'estime', 'milieu_100', 'hors_100', 'avance_h', 'duree_min', 'esperance_derniere', 'resultat_100', 'tombe'];
@@ -40,6 +40,8 @@ test('filtres : sport, type de pari, bookmaker, chance, bornes, jours ; un crit�
   assert.equal(n({bookmaker: 'Winamax'}), 2);
   assert.equal(n({chance: 'pinnacle'}), 1);
   assert.equal(n({chance: 'estimee'}), 3);
+  assert.equal(n({chance: 'normale'}), 3);
+  assert.equal(n({chance: 'poisson'}), 0);
   assert.equal(n({largeurMin: 2, largeurMax: 5}), 2);
   assert.equal(n({esperanceMin: 2}), 3);
   assert.equal(n({pMax: 0.1}), 3);
@@ -77,7 +79,7 @@ test('découpages : sport le plus fourni d’abord, tranches de largeur dans l�
 test('clic sur un groupe : critère du champ, bornes de la tranche (entières, en %)', () => {
   const d = id => DECOUPAGES.find(x => x.id === id);
   assert.deepEqual(critereGroupe(d('sport'), 'basket'), {sport: 'basket'});
-  assert.deepEqual(critereGroupe(d('estime'), 'estimee'), {chance: 'estimee'});
+  assert.deepEqual(critereGroupe(d('estime'), 'normale'), {chance: 'normale'});
   assert.deepEqual(critereGroupe(d('largeur'), '3 à 4'), {largeurMin: 3, largeurMax: 4});
   assert.deepEqual(critereGroupe(d('largeur'), '20 et plus'), {largeurMin: 20, largeurMax: ''});
   assert.deepEqual(critereGroupe(d('largeur'), '1'), {largeurMin: '', largeurMax: 1});
@@ -119,4 +121,14 @@ test('milieux en value ou presque : filtre et découpage ; une ligne sans en_val
   const g = decouper(L, d);
   assert.deepEqual(g.map(x => [x.cle, x.n]), [['value', 2], ['hors', 1]]);
   assert.deepEqual(critereGroupe(d, 'hors'), {value: 'hors'});
+});
+
+test('modèle de la chance : colonne modele, sinon déduit d’estime (Poisson pour les buts)', () => {
+  assert.equal(modele({modele: 'normale', estime: false}), 'normale');
+  assert.equal(modele({estime: false}), 'pinnacle');
+  assert.equal(modele({estime: true, sport: 'football', marche: 'TOTAL_DOM'}), 'poisson');
+  assert.equal(modele({estime: true, sport: 'basket', marche: 'TOTAL'}), 'normale');
+  const L = lignesStats({colonnes: [...COLS, 'modele'], lignes: [l({...{debut: '2026-11-22T20:00:00Z', sport: 'football', marche: 'TOTAL',
+    esperance: 1, estime: true, resultat_100: 5}}).concat('poisson')]});
+  assert.deepEqual(decouper(L, DECOUPAGES.find(x => x.id === 'estime')).map(g => g.nom), ['Estimée : Poisson (buts)']);
 });
