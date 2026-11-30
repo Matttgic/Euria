@@ -133,7 +133,7 @@ export const DECOUPAGES = [
     cle: x => nbBooks(x) === 1 ? 'un' : 'deux', filtre: 'books',
     nom: v => v === 'un' ? 'Les deux paris chez le même' : 'Chez deux bookmakers'},
   {id: 'value', titre: 'En value ou presque', cle: x => x.en_value === false ? 'hors' : 'value', filtre: 'value',
-    nom: v => v === 'hors' ? 'Presque en value (−2 à 0 €)' : 'En value'},
+    nom: v => v === 'hors' ? 'Hors value (suivis)' : 'En value'},
   {id: 'estime', titre: 'Par origine de la chance', cle: modele, filtre: 'chance', nom: v => NOMS_MODELE[v] || v},
   {id: 'bookmakers', titre: 'Par bookmakers', sous: 'les deux paris', cle: x => (x.bookmakers || []).join(' + ') || null,
     filtre: 'bookmaker', filtrable: v => !v.includes(' + ')},
