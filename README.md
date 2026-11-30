@@ -17,7 +17,7 @@ françaises (toutes les 5 à 10 minutes, `cotes/euria.py` du dépôt cotes-value
 ## Stats
 
 Onglet **Stats** : tous les milieux réglés (`euria-stats.json`, publié par Cote Value à côté d'`euria.json`, lu à
-l'ouverture de l'onglet). Filtres (période, sport, type de pari, période du match, bookmaker, ligue, référence, origine
+l'ouverture de l'onglet). Filtres (période, sport, type de pari, période du match, bookmaker, un ou deux bookmakers, ligue, référence, origine
 de la chance : deux lignes, Poisson ou loi normale, largeur du milieu, espérance, chance, avance sur le match) et bilan par sport, type de pari, largeur,
 espérance, chance, origine de la chance, bookmakers, période, avance, durée d'affichage, référence et ligue : résultat,
 rendement, rendement attendu, milieux tombés contre attendus, écart à l'espérance en écarts-types. Un clic sur un groupe
