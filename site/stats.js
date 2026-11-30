@@ -37,6 +37,9 @@ export const modele = x => x.modele || (!x.estime ? 'pinnacle'
 const NOMS_MODELE = {pinnacle: 'Deux lignes de référence', autre_reference: 'Une ligne d’une autre référence (bourse)',
   poisson: 'Estimée : Poisson (buts)', poisson_joueur: 'Estimée : Poisson (joueur)', normale: 'Estimée : loi normale'};
 
+/** Nombre de bookmakers des deux paris : 1 (les deux chez le même) ou 2. */
+const nbBooks = x => new Set(x.bookmakers || []).size >= 2 ? 2 : 1;
+
 const dans = (x, min, max) => (!Number.isFinite(min) || (Number.isFinite(x) && x >= min))
   && (!Number.isFinite(max) || (Number.isFinite(x) && x <= max));
 
@@ -46,6 +49,7 @@ const dans = (x, min, max) => (!Number.isFinite(min) || (Number.isFinite(x) && x
  * `largeurMin/Max` (résultats dans le milieu), `esperanceMin/Max` (€ pour 100 €), `pMin/pMax` (chance du milieu, 0 à 1),
  * `avanceMin/Max` (heures entre le repérage et le match), `value` ('value' : en value au repérage, 'hors' : presque en
  * value, de −2 à 0 € pour 100 €, suivis pour choisir les critères ; les lignes sans `en_value` sont en value),
+ * `books` ('un' : les deux paris chez le même bookmaker, 'deux' : chez deux),
  * `unParMatch` (le meilleur milieu de chaque match, après les autres critères). Un critère vide ou absent ne filtre pas.
  */
 export function filtrer(lignes, f = {}, maintenant = Date.now()) {
@@ -56,6 +60,7 @@ export function filtrer(lignes, f = {}, maintenant = Date.now()) {
     if (f.chance && (f.chance === 'estimee' ? modele(x) === 'pinnacle' : modele(x) !== f.chance)) return false;
     if (f.value === 'value' && x.en_value === false) return false;
     if (f.value === 'hors' && x.en_value !== false) return false;
+    if (f.books && nbBooks(x) !== (f.books === 'un' ? 1 : 2)) return false;
     return dans(x.largeur, f.largeurMin, f.largeurMax) && dans(x.esperance, f.esperanceMin, f.esperanceMax)
       && dans(x.p_milieu, f.pMin, f.pMax) && dans(x.avance_h, f.avanceMin, f.avanceMax);
   });
@@ -124,6 +129,9 @@ export const DECOUPAGES = [
   {id: 'chance', titre: 'Par chance du milieu', valeur: x => x.p_milieu, champs: ['pMin', 'pMax'], echelle: 100,
     tranches: T([-Infinity, 0.05, 'moins de 5 %'], [0.05, 0.1, '5 à 10 %'], [0.1, 0.2, '10 à 20 %'], [0.2, 0.4, '20 à 40 %'],
       [0.4, Infinity, '40 % et plus'])},
+  {id: 'books', titre: 'Un ou deux bookmakers', sous: 'les deux paris chez le même, ou chez deux',
+    cle: x => nbBooks(x) === 1 ? 'un' : 'deux', filtre: 'books',
+    nom: v => v === 'un' ? 'Les deux paris chez le même' : 'Chez deux bookmakers'},
   {id: 'value', titre: 'En value ou presque', cle: x => x.en_value === false ? 'hors' : 'value', filtre: 'value',
     nom: v => v === 'hors' ? 'Presque en value (−2 à 0 €)' : 'En value'},
   {id: 'estime', titre: 'Par origine de la chance', cle: modele, filtre: 'chance', nom: v => NOMS_MODELE[v] || v},

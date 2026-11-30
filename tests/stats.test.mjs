@@ -42,6 +42,8 @@ test('filtres : sport, type de pari, bookmaker, chance, bornes, jours ; un crit�
   assert.equal(n({chance: 'estimee'}), 3);
   assert.equal(n({chance: 'normale'}), 3);
   assert.equal(n({chance: 'poisson'}), 0);
+  assert.equal(n({books: 'un'}), 3);
+  assert.equal(n({books: 'deux'}), 1);
   assert.equal(n({largeurMin: 2, largeurMax: 5}), 2);
   assert.equal(n({esperanceMin: 2}), 3);
   assert.equal(n({pMax: 0.1}), 3);
@@ -80,6 +82,7 @@ test('clic sur un groupe : critère du champ, bornes de la tranche (entières, e
   const d = id => DECOUPAGES.find(x => x.id === id);
   assert.deepEqual(critereGroupe(d('sport'), 'basket'), {sport: 'basket'});
   assert.deepEqual(critereGroupe(d('estime'), 'normale'), {chance: 'normale'});
+  assert.deepEqual(critereGroupe(d('books'), 'un'), {books: 'un'});
   assert.deepEqual(critereGroupe(d('largeur'), '3 à 4'), {largeurMin: 3, largeurMax: 4});
   assert.deepEqual(critereGroupe(d('largeur'), '20 et plus'), {largeurMin: 20, largeurMax: ''});
   assert.deepEqual(critereGroupe(d('largeur'), '1'), {largeurMin: '', largeurMax: 1});
