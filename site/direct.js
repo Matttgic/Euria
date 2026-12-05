@@ -1,7 +1,7 @@
 // Partie « en direct » : lit euria.json, publié par Cote Value à chaque relevé (même origine que cette page,
 // https://matttgic.github.io), et affiche les milieux en value et les meilleures conversions de freebets.
 // Les mises sont recalculées ici pour les montants saisis (calculs.js). ?donnees=<adresse> remplace la source (essais).
-import {lireNombre, classerConversions, milieuPlafonne} from './calculs.js';
+import {lireNombre, classerConversions, milieuPlafonne, miseMilieuKelly} from './calculs.js';
 import {nb, euros, signe, pct, classe, esc, ligne, cle, barre, remplir} from './affichage.js';
 
 const SOURCE = new URLSearchParams(location.search).get('donnees') || 'https://matttgic.github.io/cotes-value/euria.json';
@@ -30,10 +30,11 @@ function jambe(j, role, mise) {
   const nom = esc(j.bookmaker);
   const book = typeof j.lien === 'string' && j.lien.startsWith('https://') && !j.lien_repli
     ? `<a href="${esc(j.lien)}" target="_blank" rel="noopener" title="Ouvrir le match chez ${nom}">${nom}</a>` : nom;
+  const miseTxt = typeof mise === 'string' ? esc(mise) : euros(mise);
   return `<tr><td class="qui"><span class="book">${book}${role ? ` <em>${role}</em>` : ''}</span>`
     + `<span class="pari">${esc(j.pari)}</span></td>`
     + `<td class="cote">${nb(j.cote)}${j.cote_juste ? `<small>${j.estimee ? 'estimée' : j.reference ? `juste ${esc(j.reference)}` : 'juste'} ${nb(j.cote_juste)}</small>` : ''}</td>`
-    + `<td class="mise">${euros(mise)}</td></tr>`;
+    + `<td class="mise">${miseTxt}</td></tr>`;
 }
 
 const paris = lignes => '<table class="paris"><thead class="vh"><tr><th>Bookmaker et pari</th><th>Cote</th>'
@@ -79,34 +80,66 @@ function etat() {
   $('nav-heure').classList.toggle('vieux', vieux);
 }
 
+function milieuxDynamiques() {
+  const bloc = $('dm-dyn-bloc'), liste = $('dm-dyn');
+  if (!bloc || !liste) return 0;
+  const dyns = (D && Array.isArray(D.milieux_dynamiques)) ? D.milieux_dynamiques : [];
+  bloc.hidden = !dyns.length;
+  if (!dyns.length) { liste.innerHTML = ''; return 0; }
+  remplir(liste, dyns.map((m, i) => {
+    const init = m.pari_initial || {}, couv = m.couverture || {};
+    const ratio = Number(m.ratio_couverture) || 1;
+    const m1 = Number.isFinite(init.mise_initiale) && init.mise_initiale > 0 ? init.mise_initiale : null;
+    const m2 = m1 != null ? m1 * ratio : null;
+    const k = m1 != null ? (m1 + m2) / 100 : 1;
+    const hors = (m.hors_100 || 0) * k, mil = (m.milieu_100 || 0) * k;
+    const figVal = m.garanti ? hors : ((m.esperance_100 || 0) * k);
+    const figTitre = m.garanti ? 'Gain garanti hors milieu' : 'Espérance';
+    const figPrec = m.garanti
+      ? `${pct((m.hors_100 || 0) / 100)} garanti · milieu ${signe(mil)}`
+      : `${pct((m.esperance_100 || 0) / 100)} de la mise${m.p_milieu ? ` · chance ${pct(m.p_milieu)}` : ''}`;
+    const badge = m.garanti ? '<span class="badge-dyn garanti">Milieu garanti</span>' : '<span class="badge-dyn">Couverture milieu</span>';
+    return `<article class="op">${entete(m, i)}${chiffre(figTitre, figVal, figPrec)}
+<p class="op-zone">${badge} Les deux paris gagnent si ${esc(zone(m))}.</p>
+${paris(jambe(init, 'déjà pris', m1 != null ? m1 : 'mise initiale') + jambe(couv, 'couverture à jouer', m2 != null ? m2 : `×${nb(ratio)} mise`))}
+<div class="issues">${ligne(`${cle(true)}Milieu${m.p_milieu ? ` <i class="p">${pct(m.p_milieu)}</i>` : ''}`, signe(mil), classe(mil))}
+${ligne(`${cle(false)}Sinon`, `${signe(hors)}${m.garanti ? ' garanti' : ''}`, classe(hors))}</div></article>`;
+  }).join(''));
+  return dyns.length;
+}
+
 function milieux() {
   if (!D) return;
+  const nDyn = milieuxDynamiques();
   const total = lireNombre($('dm-total').value), perteMax = lireNombre($('dm-perte').value);
   const lignes = (D.milieux || []).map(m => ({m, r: milieuPlafonne(m, total > 0 ? total : 100, perteMax)}))
     .filter(x => x.r && !x.r.erreur)
     .sort((x, y) => y.r.esperance / y.r.total - x.r.esperance / x.r.total);   // meilleure espérance en % d'abord
-  $('dm-compte').textContent = lignes.length ? `${lignes.length} en value` : 'aucun en ce moment';
-  $('nb-milieux').textContent = lignes.length;
-  $('nb-milieux').hidden = !lignes.length;
+  const nbTotal = lignes.length + nDyn;
+  $('dm-compte').textContent = nbTotal
+    ? [lignes.length ? `${lignes.length} en value` : '', nDyn ? `${pluriel(nDyn, 'couverture')}` : ''].filter(Boolean).join(' · ')
+    : 'aucun en ce moment';
+  $('nb-milieux').textContent = nbTotal;
+  $('nb-milieux').hidden = !nbTotal;
   const bilan = (D.bilan_milieux || {})['7'] || {};
-  remplir($('dm-bilan'), bilan.n ? `Sur 7 jours : <b>${pluriel(bilan.n, 'milieu', 'x')}</b> en value `
+  remplir($('dm-bilan'), bilan.n ? `Sur 7 jours (Phase A, 1/match) : <b>${pluriel(bilan.n, 'milieu', 'x')}</b> en value `
     + `repéré${bilan.n > 1 ? 's' : ''}, espérance médiane <b>${euros(bilan.esperance_mediane)}</b> pour 100 €, `
-    + `chance médiane du milieu <b>${pct(bilan.p_milieu_mediane)}</b>. Pas encore réglés : c’est une espérance, `
-    + 'pas un résultat.' : '');
+    + `chance médiane du milieu <b>${pct(bilan.p_milieu_mediane)}</b>.` : '');
   if (!(total > 0)) { $('dm-liste').innerHTML = '<p class="manque">Saisis la somme à miser.</p>'; return; }
   remplir($('dm-liste'), lignes.length ? lignes.map(({m, r}, i) => {
     const [a, b] = m.jambes, hors = Math.min(r.dessous, r.dessus);
     const parts = [m.p_dessous, m.p_milieu, m.p_dessus];
+    const kelly = miseMilieuKelly(m, 1000);
     return `<article class="op">${entete(m, i)}${chiffre('Espérance', r.esperance, `${pct(r.esperance / r.total)} de la mise`)}
 <p class="op-zone">Les deux paris gagnent si ${esc(zone(m))}.</p>
-${m.estime || m.autre_reference || r.reduit ? `<p class="op-note">${m.estime ? 'Chance estimée par un modèle : Pinnacle n’a qu’une des deux lignes. ' : ''}${!m.estime && m.autre_reference ? `Une des deux chances vient de ${esc(m.autre_reference)} : Pinnacle n’a qu’une des deux lignes. ` : ''}${r.reduit ? `Mises réduites à ${euros(r.total)} au total pour ne pas perdre plus de ${euros(perteMax)} hors du milieu.` : ''}</p>` : ''}
+<p class="op-note">${m.estime ? 'Chance estimée par Poisson (buts) : Pinnacle n’a qu’une des deux lignes. ' : ''}${!m.estime && m.autre_reference ? `Une des deux chances vient de ${esc(m.autre_reference)}. ` : ''}Mise conseillée ¼ Kelly (BR 1 000 €) : <b>${euros(kelly)}</b>.${r.reduit ? ` Mises réduites à ${euros(r.total)} pour ne pas perdre plus de ${euros(perteMax)} hors du milieu.` : ''}</p>
 ${paris(jambe(a, '', r.mises[0]) + jambe(b, '', r.mises[1]))}
 <div class="issues">${barre(parts, `Milieu : ${pct(m.p_milieu)} de chances, ${signe(r.dedans)}. `
       + `Sinon : ${pct(1 - m.p_milieu)}, au pire ${signe(hors)}.`)}
 ${ligne(`${cle(true)}Milieu <i class="p">${pct(m.p_milieu)}</i>`, signe(r.dedans), classe(r.dedans))}
 ${ligne(`${cle(false)}Sinon <i class="p">${pct(1 - m.p_milieu)}</i>`, `${signe(hors)} au pire`, classe(hors))}</div></article>`;
   }).join('')
-    : '<p class="vide">Aucun milieu en value au dernier relevé. Il en faut deux bookmakers qui n’ont pas la même ligne. Au basket, ils affichent presque toujours les mêmes lignes avec environ 12 % de marge sur les totaux&nbsp;: un milieu y perd en moyenne.</p>');
+    : '<p class="vide">Aucun milieu Phase A en direct au dernier relevé (règles strictes : 2 lignes Pinnacle/bourse ou Poisson foot total, perte hors milieu ≤ 20 €/100 €, cote ≥ 1,35, espérance ≥ +0,5 %).</p>');
 }
 
 const CONCLURE = 30;   // milieux réglés avant de tirer une conclusion
@@ -121,15 +154,15 @@ function bilan() {
     return;
   }
   const bloc = (titre, b) => !b || !b.n ? '' : `<div class="bi-per"><h3>${titre}</h3>`
-    + ligne(`Milieux réglés`, String(b.n))
-    + ligne(`Résultat (100\u00a0€ par milieu)`, signe(b.resultat), classe(b.resultat))
-    + ligne(`Espérance annoncée`, signe(b.esperance), classe(b.esperance))
+    + ligne(`Matchs réglés (1/match)`, String(b.n))
+    + ligne(`Résultat (100\u00a0€ / match)`, `${signe(b.resultat)} (${pct(b.resultat / (100 * b.n))})`, classe(b.resultat))
+    + ligne(`Espérance annoncée`, `${signe(b.esperance)} (${pct(b.esperance / (100 * b.n))})`, classe(b.esperance))
     + ligne(`Milieux tombés`, `${b.tombes} (attendu ≈\u00a0${nb(b.tombes_attendus, 1)})`) + '</div>';
   const n = tout.n, verdict = n < CONCLURE
-    ? `<b>Trop tôt pour conclure</b>&nbsp;: ${n}/${CONCLURE} milieux réglés. Un milieu tombe rarement, le résultat varie beaucoup au début.`
+    ? `<b>Trop tôt pour conclure</b>&nbsp;: ${n}/${CONCLURE} matchs réglés en Phase A. Un milieu tombe rarement, le résultat varie beaucoup au début.`
     : tout.resultat > 0
-      ? `<b>Ça marche pour l’instant</b>&nbsp;: ${signe(tout.resultat)} sur ${n} milieux (espérance ${signe(tout.esperance)}).`
-      : `<b>Pas concluant</b>&nbsp;: ${signe(tout.resultat)} sur ${n} milieux alors que l’espérance était ${signe(tout.esperance)}. Attends encore avant de miser.`;
+      ? `<b>Ça marche pour l’instant</b>&nbsp;: ${signe(tout.resultat)} (${pct(tout.resultat / (100 * n))}) sur ${n} matchs (espérance ${signe(tout.esperance)}).`
+      : `<b>Pas concluant</b>&nbsp;: ${signe(tout.resultat)} sur ${n} matchs alors que l’espérance était ${signe(tout.esperance)}. Attends encore avant de miser.`;
   remplir($('bi-resume'), `<p class="bilan">${verdict}${attente}</p><div class="bi-grille">`
     + bloc('7 derniers jours', B['7']) + bloc('30 derniers jours', B['30']) + bloc('Depuis le début', tout) + '</div>');
   remplir($('bi-liste'), '<table class="bi-table"><thead><tr><th>Match</th><th>Espérance</th><th>Résultat</th></tr></thead><tbody>'

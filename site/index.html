@@ -41,7 +41,11 @@
     <h2 id="t-direct-milieux">Milieux en direct</h2>
     <p class="sec-compte" id="dm-compte"></p>
   </div>
-  <p class="intro">«&nbsp;Plus de&nbsp;» une ligne chez un bookmaker, «&nbsp;Moins de&nbsp;» une ligne plus haute chez un autre&nbsp;: si le résultat tombe entre les deux, les deux paris gagnent. Seuls ceux qui rapportent en moyenne d’après les cotes justes de Pinnacle sont listés. Quand Pinnacle n’a qu’une des deux lignes, seulement pour les buts&nbsp;: chance estimée par la loi de Poisson, vérifiée sur les milieux réglés.</p>
+  <p class="intro">«&nbsp;Plus de&nbsp;» une ligne chez un bookmaker, «&nbsp;Moins de&nbsp;» une ligne plus haute chez un autre&nbsp;: si le résultat tombe entre les deux, les deux paris gagnent. <b>Règles Phase A (04/12)</b>&nbsp;: 2 lignes chez Pinnacle ou une bourse (hors Polymarket), ou Poisson sur les totaux de football ; hors Vbet et OlyBet ; espérance ≥ +0,5&nbsp;%, perte hors milieu ≤ 20&nbsp;€/100&nbsp;€, cote minimale ≥ 1,35. Les couvertures en milieu sur tes paris ouverts (<i>milieux dynamiques</i>) apparaissent en tête dès qu'une ligne a bougé en ta faveur.</p>
+  <div id="dm-dyn-bloc" class="dm-dyn" hidden>
+    <h3 class="dm-sous">Couvertures en milieu (paris ouverts)</h3>
+    <div id="dm-dyn" class="liste"></div>
+  </div>
   <div class="champs reglages">
     <label class="ch"><span>Somme des deux mises</span><span class="u" data-u="€"><input id="dm-total" inputmode="decimal" value="100"></span></label>
     <label class="ch"><span>Perte max hors milieu</span><span class="u" data-u="€"><input id="dm-perte" inputmode="decimal" value="10"></span></label>
@@ -53,15 +57,15 @@
     <p>Exemple pour 100&nbsp;€&nbsp;: milieu +97,47&nbsp;€, sinon −1,27&nbsp;€, chance du milieu 8&nbsp;%. Sur 100 milieux comme celui-là&nbsp;: 8 × 97,47 = +779,76&nbsp;€ et 92 × 1,27 = −116,84&nbsp;€, soit environ +663&nbsp;€. Ça fait <b>+6,63&nbsp;€ par milieu</b> en moyenne, donc 6,6&nbsp;% de la mise.</p>
     <p>Sur un seul milieu, tu perds 1,27&nbsp;€ ou tu gagnes 97,47&nbsp;€, jamais 6,63&nbsp;€. C’est en euros parce que c’est une moyenne de gains en euros. Elle suit ta mise&nbsp;: avec 50&nbsp;€, c’est +3,31&nbsp;€. Le % reste le même.</p>
   </details>
-  <p class="note">Alerte sur ton téléphone&nbsp;: dans <a href="https://matttgic.github.io/cotes-value/#notifications">Cote Value, onglet Notifications</a>, coche «&nbsp;Milieux en value&nbsp;» (espérance d’au moins 2&nbsp;%), puis enregistre.</p>
+  <p class="note">Alerte sur ton téléphone&nbsp;: dans <a href="https://matttgic.github.io/cotes-value/#notifications">Cote Value, onglet Notifications</a>, coche «&nbsp;Milieux en value&nbsp;» (espérance ≥ 1&nbsp;%, 1 par match, mise ¼ Kelly plafonnée à 1,5&nbsp;% de risque hors milieu, plus les couvertures en milieu sur tes paris ouverts), puis enregistre.</p>
 </section>
 
 <section id="bilan" data-page="bilan" class="sec" aria-labelledby="t-bilan">
   <div class="sec-tete">
     <h2 id="t-bilan">Bilan des milieux</h2>
-    <p class="sec-compte">sans miser un euro</p>
+    <p class="sec-compte">règles Phase A · 1 par match</p>
   </div>
-  <p class="intro">Chaque milieu repéré est réglé après le match, comme si tu avais misé 100&nbsp;€ aux cotes du premier relevé. Si le résultat suit l’espérance sur plusieurs dizaines de milieux, la méthode marche&nbsp;: tu peux commencer à parier.</p>
+  <p class="intro">Bilan relu avec les <b>règles corrigées du 04/12</b> (un seul milieu par match, modèles et références fiables, perte hors milieu ≤ 20&nbsp;€/100&nbsp;€, cote ≥ 1,35, hors Vbet/OlyBet), pour 100&nbsp;€ par milieu aux cotes du premier relevé. Les anciens milieux biaisés par la loi normale sont exclus du bilan (toujours consultables dans l'onglet Stats en choisissant «&nbsp;hors value&nbsp;» ou «&nbsp;tous&nbsp;»).</p>
   <div id="bi-resume"></div>
   <div id="bi-liste"></div>
 </section>
@@ -71,10 +75,11 @@
     <h2 id="t-stats">Stats des milieux</h2>
     <p class="sec-compte" id="st-compte"></p>
   </div>
-  <p class="intro">Tous les milieux réglés, 100&nbsp;€ par milieu aux cotes du premier relevé en value. Les milieux hors value sont gardés aussi, pour choisir plus tard les critères (presque en value, de −2 à 0&nbsp;€ pour 100&nbsp;€ ; chance d’un modèle pas encore vérifié ; un pari chez Vbet, lu seulement pour les données)&nbsp;: «&nbsp;Milieux&nbsp;» pour les voir. Filtre, puis regarde quels sports, types de pari, largeurs ou chances rapportent vraiment. Touche un groupe pour filtrer dessus.</p>
+  <p class="intro">Tous les milieux réglés, 100&nbsp;€ par milieu aux cotes du premier relevé en value. Par défaut, l'onglet affiche les milieux conformes aux <b>règles Phase A du 04/12</b> (un par match)&nbsp;: passe «&nbsp;Milieux&nbsp;» sur «&nbsp;hors value&nbsp;» ou «&nbsp;tous&nbsp;» pour inspecter aussi les modèles en observation (loi normale corrigée à 5 lignes, Poisson Dom/Ext, Polymarket, Vbet/OlyBet…). Touche un groupe pour filtrer dessus.</p>
   <form class="champs reglages st-filtres" id="st-filtres" autocomplete="off">
     <label class="ch"><span>Matchs</span><select name="jours"><option value="">depuis le début</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option></select></label>
-    <label class="ch"><span>Milieux</span><select name="value"><option value="value" selected>en value</option><option value="hors">hors value (suivis pour les Stats)</option><option value="">tous</option></select></label>
+    <label class="ch"><span>Période audit</span><select name="depuis"><option value="">toutes dates</option><option value="2026-11-29">depuis la refonte (29/11)</option><option value="2026-12-05">depuis le correctif (04/12 soir)</option></select></label>
+    <label class="ch"><span>Milieux</span><select name="value"><option value="value" selected>en value (Phase A)</option><option value="hors">hors value (suivis pour les Stats)</option><option value="">tous</option></select></label>
     <label class="ch"><span>Sport</span><select name="sport"></select></label>
     <label class="ch"><span>Type de pari</span><select name="marche"></select></label>
     <label class="ch"><span>Période du match</span><select name="periode"></select></label>
@@ -83,6 +88,8 @@
     <label class="ch"><span>Chance du milieu</span><select name="chance"><option value="">toutes</option><option value="pinnacle">deux lignes de référence</option><option value="autre_reference">une ligne d’une autre référence</option><option value="poisson">estimée : Poisson (buts)</option><option value="poisson_joueur">estimée : Poisson (joueur)</option><option value="normale">estimée : loi normale</option></select></label>
     <label class="ch"><span>Ligue</span><select name="ligue"></select></label>
     <label class="ch"><span>Référence</span><select name="reference"></select></label>
+    <label class="ch"><span>Perte max hors milieu</span><span class="u" data-u="€"><input name="perteMax" inputmode="decimal" placeholder="ex. 20"></span></label>
+    <label class="ch"><span>Plus petite cote min</span><input name="coteMin" inputmode="decimal" placeholder="ex. 1,35"></label>
     <label class="ch"><span>Largeur min</span><input name="largeurMin" inputmode="numeric" placeholder="résultats"></label>
     <label class="ch"><span>Largeur max</span><input name="largeurMax" inputmode="numeric" placeholder="résultats"></label>
     <label class="ch"><span>Espérance min</span><span class="u" data-u="€"><input name="esperanceMin" inputmode="decimal"></span></label>
@@ -92,7 +99,7 @@
     <label class="ch"><span>Repéré au moins</span><span class="u" data-u="h"><input name="avanceMin" inputmode="decimal" placeholder="avant"></span></label>
     <label class="ch"><span>Repéré au plus</span><span class="u" data-u="h"><input name="avanceMax" inputmode="decimal" placeholder="avant"></span></label>
     <label class="ch case st-un"><input type="checkbox" name="unParMatch" checked><span>Un milieu par match (le meilleur)</span></label>
-    <p class="ch st-raz"><button type="reset" class="bouton">Tout effacer</button></p>
+    <p class="ch st-actions"><button type="button" id="st-phase-a" class="bouton">Phase A</button><button type="button" id="st-depuis-0412" class="bouton">Depuis 04/12</button><button type="reset" class="bouton">Tout effacer</button></p>
   </form>
   <div id="st-resume"></div>
   <div id="st-groupes" class="st-groupes"></div>
@@ -101,6 +108,7 @@
     <p><b>Tombés</b>&nbsp;: milieux où les deux paris ont gagné, contre le nombre attendu d’après la chance annoncée. Beaucoup moins que l’attendu&nbsp;: la chance est surestimée pour ce groupe.</p>
     <p><b>Écart</b>&nbsp;: résultat moins espérance, en écarts-types. Entre −2 et +2, la différence peut venir du hasard&nbsp;; au-delà, le groupe fait vraiment mieux (ou moins bien) que prévu. Les milieux d’un même match se règlent sur le même score&nbsp;: ils ne comptent pas comme des essais indépendants. Coche «&nbsp;Un milieu par match&nbsp;» (le meilleur de chaque match, celui que tu aurais joué) pour un écart fiable, et ne conclus rien avant 30 matchs différents.</p>
     <p><b>Largeur</b>&nbsp;: nombre de résultats entiers entre les deux lignes (Plus de 210,5 et Moins de 213,5&nbsp;: 211, 212, 213, soit 3).</p>
+    <p><b>Coût hors milieu</b>&nbsp;: perte pour 100&nbsp;€ misés quand le milieu ne tombe pas. Plus il est faible, moins une petite erreur sur la chance du milieu affecte la rentabilité.</p>
   </details>
 </section>
 

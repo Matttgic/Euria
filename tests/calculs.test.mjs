@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   lireNombre, probasJustes, couvrirFreebet, couvrirRembourse, milieu, probasMilieuDeuxLignes, probasMilieuNormale,
   phi, phiInverse, scores, issues, ajusterPoisson, probaMenerDe, valeurPromo, probaSelection, combineBooste,
-  classerConversions, milieuRecalcule, milieuPlafonne,
+  classerConversions, milieuRecalcule, milieuPlafonne, miseMilieuKelly,
 } from '../site/calculs.js';
 
 const proche = (a, b, eps = 1e-2) => assert.ok(Math.abs(a - b) <= eps, `${a} ≠ ${b} (± ${eps})`);
@@ -226,3 +226,11 @@ test('en direct : perte hors milieu plafonnée en réduisant les mises', () => {
   proche(r.esperance / r.total, libre.esperance / 100, 1e-9);
   assert.equal(milieuPlafonne(m, 100, 50).reduit, false);
 });
+
+test('en direct : mise ¼ Kelly plafonnée à 10 % BR et 1,5 % de risque hors milieu', () => {
+  assert.equal(miseMilieuKelly({esperance_100: 5, milieu_100: 102, hors_100: 1}, 1000), 100);
+  assert.equal(miseMilieuKelly({esperance_100: 2, milieu_100: 96, hors_100: -4}, 1000), 100);
+  assert.equal(miseMilieuKelly({esperance_100: 2, milieu_100: 90, hors_100: -10}, 1000), 56);
+  assert.equal(miseMilieuKelly({esperance_100: 5, milieu_100: 50, hors_100: -35}, 1000), 43);
+});
+

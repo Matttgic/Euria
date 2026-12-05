@@ -322,3 +322,20 @@ export function milieuPlafonne(m, total, perteMax) {
   } else r = {...r, total, reduit: false};
   return r;
 }
+
+/**
+ * Mise totale conseillée sur un milieu (¼ Kelly sur gain binaire, plafonné à 10 % de la bankroll et à 1,5 % de
+ * risque hors milieu ; minimum 10 € dès 100 € de bankroll). Même règle que cotes/euria.py › mise_milieu.
+ */
+export function miseMilieuKelly(m, bankroll = 1000) {
+  if (!(Number.isFinite(bankroll) && bankroll > 0)) return 10;
+  const ev = Number(m?.esperance_100 ?? 0) / 100;
+  const g = Number(m?.milieu_100 ?? 0) / 100;
+  const perte = -Number(m?.hors_100 ?? 0) / 100;
+  let frac;
+  if (perte <= 0) frac = 0.10;
+  else if (ev <= 0 || g <= 0) return 0;
+  else frac = Math.min(0.25 * ev / (g * perte), 0.10, 0.015 / perte);
+  const brut = bankroll * frac;
+  return bankroll >= 100 ? Math.max(10, Math.round(brut)) : Math.round(brut * 100) / 100;
+}
