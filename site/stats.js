@@ -43,24 +43,33 @@ const nbBooks = x => new Set(x.bookmakers || []).size >= 2 ? 2 : 1;
 const dans = (x, min, max) => (!Number.isFinite(min) || (Number.isFinite(x) && x >= min))
   && (!Number.isFinite(max) || (Number.isFinite(x) && x <= max));
 
+/** Plus petite cote des deux jambes du milieu (NaN si absente). */
+const minCote = x => Array.isArray(x.cotes) && x.cotes.length ? Math.min(...x.cotes.map(Number)) : NaN;
+/** Perte hors milieu en € positifs pour 100 € (0 si milieu garanti). */
+const perteHors = x => Number.isFinite(x.hors_100) ? Math.max(0, -x.hors_100) : NaN;
+
 /**
- * Filtre : `jours` (match dans les N derniers jours avant `maintenant`), `sport`, `marche`, `periode`, `bookmaker`
- * (un des deux paris chez lui), `chance` (modèle : 'pinnacle', 'poisson', 'normale' ; 'estimee' : les deux derniers), bornes
- * `largeurMin/Max` (résultats dans le milieu), `esperanceMin/Max` (€ pour 100 €), `pMin/pMax` (chance du milieu, 0 à 1),
- * `avanceMin/Max` (heures entre le repérage et le match), `value` ('value' : en value au repérage, 'hors' : presque en
- * value, de −2 à 0 € pour 100 €, suivis pour choisir les critères ; les lignes sans `en_value` sont en value),
+ * Filtre : `jours` (match dans les N derniers jours avant `maintenant`), `depuis` (date ISO minimale `debut`),
+ * `sport`, `marche`, `periode`, `bookmaker` (un des deux paris chez lui), `chance` (modèle : 'pinnacle', 'poisson',
+ * 'normale' ; 'estimee' : les deux derniers), bornes `largeurMin/Max` (résultats dans le milieu), `esperanceMin/Max`
+ * (€ pour 100 €), `pMin/pMax` (chance du milieu, 0 à 1), `avanceMin/Max` (heures entre le repérage et le match),
+ * `perteMax` (perte maximale hors milieu, en € pour 100 €), `coteMin` (plus petite cote des deux paris),
+ * `value` ('value' : en value selon les règles Phase A, 'hors' : hors value suivis pour les Stats),
  * `books` ('un' : les deux paris chez le même bookmaker, 'deux' : chez deux),
  * `unParMatch` (le meilleur milieu de chaque match, après les autres critères). Un critère vide ou absent ne filtre pas.
  */
 export function filtrer(lignes, f = {}, maintenant = Date.now()) {
   const choisis = lignes.filter(x => {
     if (Number.isFinite(f.jours) && !(maintenant - Date.parse(x.debut) <= f.jours * JOUR_MS)) return false;
+    if (f.depuis && !(String(x.debut || '') >= f.depuis)) return false;
     for (const k of ['sport', 'marche', 'periode', 'ligue', 'reference']) if (f[k] && x[k] !== f[k]) return false;
     if (f.bookmaker && !(x.bookmakers || []).includes(f.bookmaker)) return false;
     if (f.chance && (f.chance === 'estimee' ? modele(x) === 'pinnacle' : modele(x) !== f.chance)) return false;
     if (f.value === 'value' && x.en_value === false) return false;
     if (f.value === 'hors' && x.en_value !== false) return false;
     if (f.books && nbBooks(x) !== (f.books === 'un' ? 1 : 2)) return false;
+    if (Number.isFinite(f.perteMax) && !(perteHors(x) <= f.perteMax)) return false;
+    if (Number.isFinite(f.coteMin) && !(minCote(x) >= f.coteMin)) return false;
     return dans(x.largeur, f.largeurMin, f.largeurMax) && dans(x.esperance, f.esperanceMin, f.esperanceMax)
       && dans(x.p_milieu, f.pMin, f.pMax) && dans(x.avance_h, f.avanceMin, f.avanceMax);
   });
@@ -120,6 +129,12 @@ export const nomPeriode = p => p === 'MATCH' ? 'Match entier' : libre(p);
 export const DECOUPAGES = [
   {id: 'sport', titre: 'Par sport', cle: x => x.sport, nom: nomSport, filtre: 'sport'},
   {id: 'marche', titre: 'Par type de pari', cle: x => x.marche, nom: nomMarche, filtre: 'marche'},
+  {id: 'perte', titre: 'Par coût hors milieu', sous: 'perte maximale pour 100 € misés si le milieu rate',
+    valeur: perteHors, tranches: T([-Infinity, 10, 'moins de 10 €'], [10, 20, '10 à 20 €'], [20, 30, '20 à 30 €'],
+      [30, Infinity, '30 € et plus'])},
+  {id: 'coteMin', titre: 'Par plus petite cote', sous: 'la plus basse des deux jambes', valeur: minCote,
+    tranches: T([-Infinity, 1.25, 'moins de 1,25'], [1.25, 1.35, '1,25 à 1,35'], [1.35, 1.5, '1,35 à 1,50'],
+      [1.5, 1.8, '1,50 à 1,80'], [1.8, Infinity, '1,80 et plus'])},
   {id: 'largeur', titre: 'Par largeur du milieu', sous: 'résultats gagnants entre les deux lignes', valeur: x => x.largeur,
     champs: ['largeurMin', 'largeurMax'], entier: true,
     tranches: T([-Infinity, 2, '1'], [2, 3, '2'], [3, 5, '3 à 4'], [5, 10, '5 à 9'], [10, 20, '10 à 19'], [20, Infinity, '20 et plus'])},
@@ -132,8 +147,8 @@ export const DECOUPAGES = [
   {id: 'books', titre: 'Un ou deux bookmakers', sous: 'les deux paris chez le même, ou chez deux',
     cle: x => nbBooks(x) === 1 ? 'un' : 'deux', filtre: 'books',
     nom: v => v === 'un' ? 'Les deux paris chez le même' : 'Chez deux bookmakers'},
-  {id: 'value', titre: 'En value ou presque', cle: x => x.en_value === false ? 'hors' : 'value', filtre: 'value',
-    nom: v => v === 'hors' ? 'Hors value (suivis)' : 'En value'},
+  {id: 'value', titre: 'En value ou hors value', cle: x => x.en_value === false ? 'hors' : 'value', filtre: 'value',
+    nom: v => v === 'hors' ? 'Hors value (suivis)' : 'En value (Phase A)'},
   {id: 'estime', titre: 'Par origine de la chance', cle: modele, filtre: 'chance', nom: v => NOMS_MODELE[v] || v},
   {id: 'bookmakers', titre: 'Par bookmakers', sous: 'les deux paris', cle: x => (x.bookmakers || []).join(' + ') || null,
     filtre: 'bookmaker', filtrable: v => !v.includes(' + ')},

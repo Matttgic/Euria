@@ -138,3 +138,18 @@ test('modèle de la chance : colonne modele, sinon déduit d’estime (Poisson p
     esperance: 1, estime: true, resultat_100: 5}}).concat('poisson')]});
   assert.deepEqual(decouper(L, DECOUPAGES.find(x => x.id === 'estime')).map(g => g.nom), ['Estimée : Poisson (buts)']);
 });
+
+test('filtres Phase A : perteMax, coteMin, depuis et découpages coût hors milieu / plus petite cote', () => {
+  const base = {debut: '2026-12-05T18:00:00Z', sport: 'basket', marche: 'TOTAL', periode: 'MATCH',
+    esperance: 2, p_milieu: 0.1, milieu_100: 90, resultat_100: -5, tombe: false};
+  const L = lignesStats({colonnes: COLS, lignes: [
+    l({...base, match: 'A – B', hors_100: -8, cotes: [1.85, 1.9]}),
+    l({...base, debut: '2026-11-28T18:00:00Z', match: 'C – D', hors_100: -28, cotes: [1.22, 1.95]}),
+  ]});
+  assert.deepEqual(filtrer(L, {perteMax: 20}).map(x => x.match), ['A – B']);
+  assert.deepEqual(filtrer(L, {coteMin: 1.35}).map(x => x.match), ['A – B']);
+  assert.deepEqual(filtrer(L, {depuis: '2026-12-05'}).map(x => x.match), ['A – B']);
+  assert.deepEqual(decouper(L, DECOUPAGES.find(x => x.id === 'perte')).map(g => g.nom), ['moins de 10 €', '20 à 30 €']);
+  assert.deepEqual(decouper(L, DECOUPAGES.find(x => x.id === 'coteMin')).map(g => g.nom), ['moins de 1,25', '1,80 et plus']);
+});
+

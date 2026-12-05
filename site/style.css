@@ -399,3 +399,14 @@ h2 { font-weight: 600; letter-spacing: 0; }
   :root:not([data-theme="light"]) .total > b.pos, :root:not([data-theme="light"]) .op-fig b.pos { color: var(--jaune); background: none; padding: 0; }
 }
 :root[data-theme="dark"] .total > b.pos, :root[data-theme="dark"] .op-fig b.pos { color: var(--jaune); background: none; padding: 0; }
+
+/* Milieux dynamiques (couvertures) & boutons rapides Stats */
+.dm-dyn { margin-bottom: 24px; }
+.dm-sous { margin: 0 0 10px; font-size: 17px; font-weight: 600; }
+.badge-dyn {
+  display: inline-block; margin-right: 6px; padding: 1px 6px;
+  background: var(--noir); color: #fff; font-size: 12px; font-weight: 600; vertical-align: 1px;
+}
+.badge-dyn.garanti { background: var(--jaune); color: #111; }
+.st-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+

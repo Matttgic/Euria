@@ -12,7 +12,8 @@ const RELIRE_MS = 10 * 60 * 1000;
 const CONCLURE = 30;
 const LISTES = {sport: nomSport, marche: nomMarche, periode: nomPeriode, bookmaker: null, ligue: null, reference: null};
 const CHAMPS = {bookmaker: 'bookmakers'};
-const NOMBRES = ['jours', 'largeurMin', 'largeurMax', 'esperanceMin', 'esperanceMax', 'pMin', 'pMax', 'avanceMin', 'avanceMax'];
+const NOMBRES = ['jours', 'largeurMin', 'largeurMax', 'esperanceMin', 'esperanceMax', 'pMin', 'pMax',
+  'avanceMin', 'avanceMax', 'perteMax', 'coteMin'];
 
 const $ = id => document.getElementById(id);
 const form = $('st-filtres');
@@ -92,6 +93,17 @@ function afficher() {
     : '');
 }
 
+function appliquerPreset(valeurs) {
+  form.reset();
+  for (const [k, v] of Object.entries(valeurs)) {
+    const el = form.elements[k];
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = Boolean(v);
+    else el.value = v;
+  }
+  afficher();
+}
+
 async function charger() {
   if (enCours || (lignes && Date.now() - lu < RELIRE_MS)) return;
   enCours = true;
@@ -116,6 +128,8 @@ form.addEventListener('input', afficher);
 form.addEventListener('change', afficher);
 form.addEventListener('submit', e => e.preventDefault());
 form.addEventListener('reset', () => setTimeout(afficher));
+$('st-phase-a')?.addEventListener('click', () => appliquerPreset({value: 'value', unParMatch: true}));
+$('st-depuis-0412')?.addEventListener('click', () => appliquerPreset({value: 'value', depuis: '2026-12-05', unParMatch: true}));
 $('st-groupes').addEventListener('click', e => {
   const b = e.target.closest('[data-critere]');
   if (!b) return;
